@@ -9,23 +9,49 @@ import { SILK_EASE } from '../../lib/motion';
  * first time. The site opens the same way: a sindoor-red cloth with a gold
  * border, a lamp that lights, and then the cloth falls away to reveal the hero.
  *
- * Plays once per browser session, can be skipped with a click or any key, and is
+ * Plays once per device (then not again for 30 days), can be skipped with any tap, key or scroll, and is
  * skipped entirely for reduced-motion users.
  */
 interface AntarpatIntroProps {
   onDone: () => void;
 }
 
-const SESSION_KEY = 'shaadisites-antarpat-seen';
+const SEEN_KEY = 'shaadisites-antarpat-seen';
+/** After the curtain has played once on a device, it stays away this long. */
+const REPLAY_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+function readSeen(): number {
+  try {
+    // localStorage, not sessionStorage: phones drop session storage whenever a tab is
+    // reopened, restored, or reloaded after being unloaded in the background.
+    return Number(localStorage.getItem(SEEN_KEY)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function markSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, String(Date.now()));
+  } catch {
+    /* storage blocked: the window.name flag below still covers this tab */
+  }
+  // Survives reloads in the same tab even where storage is blocked (some private modes).
+  if (!window.name.includes(SEEN_KEY)) window.name = `${window.name} ${SEEN_KEY}`.trim();
+}
 
 function shouldPlay(): boolean {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  // Coming back from another ShaadiSites page, or jumping to a section: no curtain.
+  if (window.location.hash && window.location.hash !== '#top') return false;
   try {
-    return sessionStorage.getItem(SESSION_KEY) !== '1';
+    if (document.referrer && new URL(document.referrer).origin === window.location.origin) return false;
   } catch {
-    return true;
+    /* unreadable referrer: fall through */
   }
+  if (window.name.includes(SEEN_KEY)) return false;
+  return Date.now() - readSeen() > REPLAY_AFTER_MS;
 }
 
 export const AntarpatIntro: React.FC<AntarpatIntroProps> = ({ onDone }) => {
@@ -37,11 +63,7 @@ export const AntarpatIntro: React.FC<AntarpatIntroProps> = ({ onDone }) => {
       onDone();
       return;
     }
-    try {
-      sessionStorage.setItem(SESSION_KEY, '1');
-    } catch {
-      /* private mode — the intro will simply play again next visit */
-    }
+    markSeen();
     document.documentElement.style.overflow = 'hidden';
     const phone = window.matchMedia('(max-width: 1023px), (hover: none)').matches;
     const t1 = window.setTimeout(() => setStage('drop'), phone ? 900 : 1500);
