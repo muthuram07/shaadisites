@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { BrandLogo } from '../IndianMotifs';
 import { SILK_EASE } from '../../lib/motion';
+import { LITE_QUERY } from '../../lib/hooks';
 
 /**
  * Opening ritual: in a Hindu wedding the antarpat — a cloth held between the
@@ -9,7 +10,7 @@ import { SILK_EASE } from '../../lib/motion';
  * first time. The site opens the same way: a sindoor-red cloth with a gold
  * border, a lamp that lights, and then the cloth falls away to reveal the hero.
  *
- * Plays once per device (then not again for 30 days), can be skipped with any tap, key or scroll, and is
+ * Desktop only. Plays once per device (then not again for 30 days), can be skipped with any tap, key or scroll, and is
  * skipped entirely for reduced-motion users.
  */
 interface AntarpatIntroProps {
@@ -43,6 +44,10 @@ function markSeen() {
 function shouldPlay(): boolean {
   if (typeof window === 'undefined') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  // Phones and tablets never get the curtain: mobile browsers unload, restore and reopen
+  // tabs so often that any "seen it" memory is unreliable, and a full-screen overlay that
+  // locks scrolling is the worst first impression on a small screen. They open on the hero.
+  if (window.matchMedia(LITE_QUERY).matches) return false;
   // Coming back from another ShaadiSites page, or jumping to a section: no curtain.
   if (window.location.hash && window.location.hash !== '#top') return false;
   try {
@@ -65,8 +70,7 @@ export const AntarpatIntro: React.FC<AntarpatIntroProps> = ({ onDone }) => {
     }
     markSeen();
     document.documentElement.style.overflow = 'hidden';
-    const phone = window.matchMedia('(max-width: 1023px), (hover: none)').matches;
-    const t1 = window.setTimeout(() => setStage('drop'), phone ? 900 : 1500);
+    const t1 = window.setTimeout(() => setStage('drop'), 1500);
     const skip = () => setStage('drop');
     // A touch or scroll attempt must never feel "stuck": it lifts the curtain at once.
     const events = ['keydown', 'touchstart', 'wheel', 'pointerdown'] as const;
