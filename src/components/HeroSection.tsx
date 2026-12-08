@@ -27,7 +27,7 @@ const RisingLine: React.FC<{
     {text.split(' ').map((word, i) => (
       <span key={`${word}-${i}`} className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em] mr-[0.22em] last:mr-0">
         <motion.span
-          className={`inline-block will-change-transform ${wordClassName?.(word, i) ?? ''}`}
+          className={`inline-block ${wordClassName?.(word, i) ?? ''}`}
           initial={{ y: '115%', rotate: 6 }}
           animate={play ? { y: '0%', rotate: 0 } : undefined}
           transition={{ duration: 1.1, delay: delay + i * 0.07, ease: ATELIER_EASE }}

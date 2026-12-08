@@ -109,12 +109,12 @@ const RangoliScene: React.FC<RangoliSceneProps> = ({ bloom, onReady, onFail }) =
 
     let renderer: WebGLRenderer;
     try {
-      renderer = new WebGLRenderer({ antialias: !small, alpha: true, powerPreference: 'high-performance' });
+      renderer = new WebGLRenderer({ antialias: !small, alpha: true, powerPreference: small ? 'default' : 'high-performance' });
     } catch {
       onFail?.();
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1 : 2));
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -301,7 +301,13 @@ const RangoliScene: React.FC<RangoliSceneProps> = ({ bloom, onReady, onFail }) =
       });
     };
 
+    // Phones draw at ~30fps: the motion is slow, and it halves GPU and battery load.
+    const minFrameMs = small ? 32 : 0;
     const frame = (now: number) => {
+      if (minFrameMs && now - t0 < minFrameMs) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = Math.min(0.05, (now - t0) / 1000);
       t0 = now;
       elapsed += dt;

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { InvitationProduct } from '../data/invitations';
+import { useLiteMode } from '../lib/hooks';
 
 /** Desktop viewport the live site is rendered at before being scaled into the card. */
 const VIEW_W = 1440;
@@ -26,6 +27,8 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ product, load, show = 
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  // Phones get a still capture of the site's hero instead of a live desktop site.
+  const lite = useLiteMode();
 
   useEffect(() => {
     const el = boxRef.current;
@@ -52,7 +55,23 @@ export const LivePreview: React.FC<LivePreviewProps> = ({ product, load, show = 
         {load && !loaded && <span className="mt-2 h-px w-16 overflow-hidden bg-current/20"><span className="block h-full w-1/2 bg-current/60 animate-[loadbar_1.2s_ease-in-out_infinite]" /></span>}
       </div>
 
-      {load && scale > 0 && (
+      {lite && load && (
+        <img
+          src={`/previews/${product.id}.webp`}
+          alt=""
+          width={960}
+          height={600}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          onLoad={() => setLoaded(true)}
+          className={`absolute inset-0 w-full h-full object-cover pointer-events-none select-none transition-opacity duration-500 ${
+            visible ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+      )}
+
+      {!lite && load && scale > 0 && (
         <iframe
           src={product.liveUrl}
           title={`${product.name} live preview`}

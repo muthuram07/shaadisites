@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { INVITATION_CATALOG } from '../data/invitations';
 import { ATELIER_EASE } from '../lib/motion';
+import { useLiteMode } from '../lib/hooks';
 import { BrowserChrome, LivePreview } from './LivePreview';
 
 const N = INVITATION_CATALOG.length;
@@ -28,6 +29,7 @@ function pose(d: number) {
 
 export const CollectionSection: React.FC = () => {
   const reduced = useReducedMotion();
+  const lite = useLiteMode();
   const [active, setActive] = useState(0);
   const [hovered, setHovered] = useState(false);
   const [touchHold, setTouchHold] = useState(false);
@@ -75,8 +77,9 @@ export const CollectionSection: React.FC = () => {
     const tab = row?.querySelector<HTMLElement>(`[data-tab="${active}"]`);
     if (!row || !tab) return;
     const left = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
-    row.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
-  }, [active, reduced]);
+    // Instant on phones: a smooth nested scroll every 2s can fight the page's own scrolling.
+    row.scrollTo({ left, behavior: reduced || lite ? 'auto' : 'smooth' });
+  }, [active, reduced, lite]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowRight') {
@@ -254,7 +257,7 @@ export const CollectionSection: React.FC = () => {
               >
                 <BrowserChrome url={item.liveUrl} />
                 <div className="relative">
-                  <LivePreview product={item} load={mounted.has(i)} show={a <= 2} />
+                  <LivePreview product={item} load={lite ? near : mounted.has(i)} show={a <= 2} />
                   {/* Hover veil + label, only on the centred card */}
                   <div
                     aria-hidden="true"

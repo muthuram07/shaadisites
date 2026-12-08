@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, useMotionValue, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { PROCESS_STEPS } from '../data/studioContent';
 import { ATELIER_EASE } from '../lib/motion';
+import { useLiteMode } from '../lib/hooks';
 
 /**
  * "The sacred thread" — a single gold kalava thread is drawn down the page as you
@@ -21,6 +22,8 @@ const KNOTS = [
 export const ProcessSection: React.FC = () => {
   const ref = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  // Animated blur filters are re-rasterised every frame: skip them on phones/tablets.
+  const lite = useLiteMode();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 70%', 'end 60%'] });
   const draw = useSpring(scrollYProgress, { stiffness: 80, damping: 22, restDelta: 0.001 });
   const full = useMotionValue(1);
@@ -72,7 +75,7 @@ export const ProcessSection: React.FC = () => {
               vectorEffect="non-scaling-stroke"
               style={{ pathLength: pl }}
             />
-            <motion.path
+            {!lite && <motion.path
               d={THREAD_PATH}
               fill="none"
               stroke="#F29A2E"
@@ -81,7 +84,7 @@ export const ProcessSection: React.FC = () => {
               vectorEffect="non-scaling-stroke"
               opacity={0.18}
               style={{ pathLength: pl, opacity: glowOpacity, filter: 'blur(4px)' }}
-            />
+            />}
             <defs>
               <linearGradient id="threadGold" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#C8102E" />
@@ -124,7 +127,11 @@ export const ProcessSection: React.FC = () => {
                   </motion.span>
 
                   <motion.div
-                    animate={tied ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0.28, y: 16, filter: 'blur(1.5px)' }}
+                    animate={
+                      lite
+                        ? tied ? { opacity: 1, y: 0 } : { opacity: 0.28, y: 16 }
+                        : tied ? { opacity: 1, y: 0, filter: 'blur(0px)' } : { opacity: 0.28, y: 16, filter: 'blur(1.5px)' }
+                    }
                     transition={{ duration: 0.8, ease: ATELIER_EASE }}
                     className={`md:w-[32%] ${right ? 'md:text-left' : 'md:text-right'}`}
                   >

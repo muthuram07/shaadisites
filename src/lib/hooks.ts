@@ -69,3 +69,9 @@ export function useToneUnderNav(): 'dark' | 'light' {
   }, []);
   return tone;
 }
+
+/** Phones and tablets: swap heavy live effects for light, static versions. */
+export const LITE_QUERY = '(max-width: 1023px), (hover: none)';
+export function useLiteMode(): boolean {
+  return useMediaQuery(LITE_QUERY);
+}

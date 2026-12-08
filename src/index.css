@@ -164,6 +164,10 @@
 }
 
 @media (max-width: 1023px), (hover: none) {
+  .foil-text {
+    animation: none;
+    background-position: 35% 50%;
+  }
   .liquid-glass {
     background: rgba(27, 18, 22, 0.9);
     backdrop-filter: none;

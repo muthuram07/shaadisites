@@ -43,12 +43,15 @@ export const AntarpatIntro: React.FC<AntarpatIntroProps> = ({ onDone }) => {
       /* private mode — the intro will simply play again next visit */
     }
     document.documentElement.style.overflow = 'hidden';
-    const t1 = window.setTimeout(() => setStage('drop'), 1500);
+    const phone = window.matchMedia('(max-width: 1023px), (hover: none)').matches;
+    const t1 = window.setTimeout(() => setStage('drop'), phone ? 900 : 1500);
     const skip = () => setStage('drop');
-    window.addEventListener('keydown', skip, { once: true });
+    // A touch or scroll attempt must never feel "stuck": it lifts the curtain at once.
+    const events = ['keydown', 'touchstart', 'wheel', 'pointerdown'] as const;
+    events.forEach((ev) => window.addEventListener(ev, skip, { once: true, passive: true }));
     return () => {
       window.clearTimeout(t1);
-      window.removeEventListener('keydown', skip);
+      events.forEach((ev) => window.removeEventListener(ev, skip));
       document.documentElement.style.overflow = '';
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
